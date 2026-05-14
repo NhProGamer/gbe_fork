@@ -253,6 +253,12 @@ public:
     //networking
     bool disable_networking = false;
 
+    //Spacewar bridge (opt-in): tunnels online state through the real Steam
+    //runtime running under appid 480, talking to a local daemon on the port
+    //below. See tools/spacewar_bridge.
+    bool enable_spacewar_bridge = false;
+    uint16_t spacewar_bridge_port = 47600;
+
     //gameserver source query
     bool disable_source_query = false;
 

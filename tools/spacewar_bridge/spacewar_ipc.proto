@@ -1,0 +1,81 @@
+syntax = "proto2";
+
+package SpacewarIPC;
+
+// Wire format: each frame is uint32 little-endian length followed by a
+// serialized Envelope. The bridge is the server, GBE the client.
+
+message Envelope {
+    optional uint32 seq = 1;
+    oneof body {
+        Hello             hello              = 10;
+        HelloAck          hello_ack          = 11;
+        Shutdown          shutdown           = 12;
+        GetSteamIdReq     get_steam_id_req   = 20;
+        GetSteamIdResp    get_steam_id_resp  = 21;
+        GetFriendsReq     get_friends_req    = 30;
+        GetFriendsResp    get_friends_resp   = 31;
+        InviteUserReq     invite_user_req    = 40;
+        InviteUserResp    invite_user_resp   = 41;
+        JoinRequestedPush join_requested     = 42; // async push from bridge
+    }
+}
+
+message Hello {
+    optional uint32 protocol_version = 1;
+    optional uint32 game_appid       = 2;
+}
+
+message HelloAck {
+    optional bool   ok                = 1;
+    optional uint64 bridge_steam_id   = 2;
+    optional string bridge_persona    = 3;
+    optional string error             = 4;
+}
+
+message Shutdown {
+    optional string reason = 1;
+}
+
+message GetSteamIdReq  {}
+message GetSteamIdResp {
+    optional uint64 steam_id     = 1;
+    optional string persona_name = 2;
+}
+
+// Real Steam friend, as seen by the bridge under the Spacewar appid.
+// `in_game_appid` is the appid the friend is currently playing (0 if offline
+// or not playing). Used by GBE to filter who is actually reachable via the
+// bridge for a given game.
+message MirroredFriend {
+    optional uint64 steam_id      = 1;
+    optional string persona_name  = 2;
+    optional uint32 persona_state = 3; // EPersonaState
+    optional uint32 in_game_appid = 4;
+}
+
+message GetFriendsReq  {}
+message GetFriendsResp {
+    repeated MirroredFriend friends = 1;
+}
+
+// Sent by GBE to ask the bridge to relay a Steam invitation to a real friend.
+// The connect_str is opaque to the bridge — it carries whatever GBE needs to
+// reconstruct the destination on the other side (typically `gbe_lobby:<id>`
+// or a verbatim rich-presence connect string).
+message InviteUserReq {
+    optional uint64 friend_steam_id = 1;
+    optional string connect_str     = 2;
+}
+message InviteUserResp {
+    optional bool   ok    = 1;
+    optional string error = 2;
+}
+
+// Pushed asynchronously by the bridge when real Steam fires a
+// GameRichPresenceJoinRequested_t callback — i.e. some friend accepted our
+// presence-side join button. seq is left unset on pushes.
+message JoinRequestedPush {
+    optional uint64 from_steam_id = 1;
+    optional string connect_str   = 2;
+}

@@ -65,6 +65,7 @@
 #include "overlay/steam_overlay.h"
 #include "playtime.h"
 #include "callback_wrapper.h"
+#include "spacewar_client.h"
 
 enum Steam_Pipe_Type {
     NO_USER,
@@ -126,6 +127,7 @@ private:
 
 public:
     Networking *network{};
+    SpacewarClient *spacewar_client{};
     SteamCallResults *callback_results_server{}, *callback_results_client{};
     SteamCallBacks *callbacks_server{}, *callbacks_client{};
     Settings *settings_client{}, *settings_server{};

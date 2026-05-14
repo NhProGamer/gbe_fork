@@ -1278,6 +1278,11 @@ bool Networking::sendToAll(Common_Message *msg, bool reliable)
     return true;
 }
 
+void Networking::pushLocalMessage(Common_Message msg)
+{
+    local_send.push_back(std::move(msg));
+}
+
 void Networking::run_callbacks(Callback_Ids id, Common_Message *msg)
 {
     for (auto &cb : callbacks[id].callbacks) {

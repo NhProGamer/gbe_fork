@@ -30,6 +30,7 @@ void Steam_Client::background_thread_proc()
         std::lock_guard lock(global_mutex);
 
         PRINT_DEBUG("run @@@@@@@@@@@@@@@@@@@@@@@@@@@");
+        if (spacewar_client) spacewar_client->Run(); // bridge IPC: feed mirror friends before networking runs
         network->Run(); // networking must run first since it receives messages used by each run_callback()
         run_every_runcb->run(); // call each run_callback()
 
@@ -54,6 +55,12 @@ Steam_Client::Steam_Client()
         std::chrono::duration_cast<std::chrono::milliseconds>(max_stall_ms)
     );
     network = new Networking(settings_server->get_local_steam_id(), appid, settings_server->get_port(), &(settings_server->custom_broadcasts), settings_server->disable_networking);
+
+    if (settings_client->enable_spacewar_bridge) {
+        spacewar_client = new SpacewarClient(network, settings_client->spacewar_bridge_port);
+        PRINT_DEBUG("Spacewar bridge enabled, will connect to 127.0.0.1:%u",
+                    (unsigned)settings_client->spacewar_bridge_port);
+    }
 
     run_every_runcb = new RunEveryRunCB();
 
@@ -250,6 +257,7 @@ Steam_Client::~Steam_Client()
     DEL_INST(callback_results_client);
 
     DEL_INST(run_every_runcb);
+    DEL_INST(spacewar_client);
     DEL_INST(network);
 
     #undef DEL_INST
@@ -1001,6 +1009,7 @@ void Steam_Client::RunCallbacks(bool runClientCB, bool runGameserverCB)
     cb_run_active = true;
 
     // PRINT_DEBUG("network *********");
+    if (spacewar_client) spacewar_client->Run();
     network->Run(); // networking must run first since it receives messages use by each run_callback()
 
     // PRINT_DEBUG("steam_matchmaking_servers *********");

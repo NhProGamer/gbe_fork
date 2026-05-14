@@ -161,6 +161,11 @@ public:
     //TODO: actually send to ip/port
     bool sendToIPPort(Common_Message *msg, uint32 ip, uint16 port, bool reliable);
 
+    // Inject a synthetic inbound message from outside the UDP/TCP transport
+    // (e.g. the Spacewar IPC bridge). Dispatched on the next Run() like any
+    // other local-loopback message.
+    void pushLocalMessage(Common_Message msg);
+
     bool setCallback(Callback_Ids id, CSteamID steam_id, void (*message_callback)(void *object, Common_Message *msg), void *object);
     void rmCallback(Callback_Ids id, CSteamID steam_id, void (*message_callback)(void *object, Common_Message *msg), void *object);
 

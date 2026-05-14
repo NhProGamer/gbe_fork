@@ -203,7 +203,10 @@ local function genproto()
     if not os.execute(protoc_exe .. ' dll/gc_tf2/*.proto -I./dll/gc_steam -I./dll/gc_tf2 --cpp_out=' .. out_dir_tf2 ) then
         return
     end
-    return os.execute(protoc_exe .. ' dll/net.proto -I./dll/ --cpp_out=' .. out_dir)
+    if not os.execute(protoc_exe .. ' dll/net.proto -I./dll/ --cpp_out=' .. out_dir) then
+        return
+    end
+    return os.execute(protoc_exe .. ' tools/spacewar_bridge/spacewar_ipc.proto -I./tools/spacewar_bridge/ --cpp_out=' .. out_dir)
 end
 
 
@@ -1194,6 +1197,63 @@ project "tool_generate_interfaces"
         'libs/utfcpp/**',
     }
 -- End tool_generate_interfaces
+
+
+-- Project tool_spacewar_bridge
+---------
+-- Standalone daemon that links the *real* Steam runtime (dynamically loaded at
+-- runtime, no link-time dependency on Valve's libs) under the Spacewar appid
+-- and exposes a localhost IPC surface that the emulated steam_api inside GBE
+-- talks to. Opt-in: only built when explicitly requested.
+project "tool_spacewar_bridge"
+    kind "ConsoleApp"
+    location "%{wks.location}/%{prj.name}"
+    targetdir(path.join(build_dir, os_iden, _ACTION, "%{cfg.buildcfg}/tools/spacewar_bridge"))
+    targetname "spacewar_bridge_%{cfg.platform}"
+
+
+    -- include dir
+    ---------
+    filter {} -- reset
+    includedirs {
+        'tools/spacewar_bridge',
+        'proto_gen/' .. os_iden,
+        'helpers',
+    }
+    filter { "platforms:x32", }
+        includedirs { x32_deps_include }
+    filter { "platforms:x64", }
+        includedirs { x64_deps_include }
+
+
+    -- source files
+    ---------
+    filter {} -- reset
+    files {
+        'tools/spacewar_bridge/**.cpp',
+        'tools/spacewar_bridge/**.h',
+        'proto_gen/' .. os_iden .. '/spacewar_ipc.pb.cc',
+        'proto_gen/' .. os_iden .. '/spacewar_ipc.pb.h',
+    }
+
+
+    -- libs to link
+    ---------
+    -- Reuse the full deps chain (protobuf + ~80 abseil libs). Unused archives
+    -- are dropped by the linker, so the binary stays small.
+    filter { "system:windows", }
+        links { common_link_win }
+    filter { "system:not windows", }
+        links { common_link_linux }
+
+
+    -- libs search dir
+    ---------
+    filter { "platforms:x32", }
+        libdirs { x32_deps_libdir }
+    filter { "platforms:x64", }
+        libdirs { x64_deps_libdir }
+-- End tool_spacewar_bridge
 
 
 -- Project lib_steamnetworkingsockets START

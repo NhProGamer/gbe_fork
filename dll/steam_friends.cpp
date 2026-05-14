@@ -1157,6 +1157,14 @@ bool Steam_Friends::InviteUserToGame( CSteamID steamIDFriend, const char *pchCon
     Friend *f = find_friend(steamIDFriend);
     if (!f) return false;
 
+    // Mirrored Steam friends: relay through real Steam so the recipient
+    // receives a native GameRichPresenceJoinRequested_t callback.
+    SpacewarClient* sw = get_steam_client()->spacewar_client;
+    if (sw && sw->is_mirror_friend(steamIDFriend.ConvertToUint64())) {
+        return sw->invite_user(steamIDFriend.ConvertToUint64(),
+                               pchConnectString ? pchConnectString : "");
+    }
+
     Common_Message msg;
     Friend_Messages *friend_messages = new Friend_Messages();
     friend_messages->set_type(Friend_Messages::GAME_INVITE);

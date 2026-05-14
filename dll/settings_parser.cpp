@@ -1656,6 +1656,11 @@ static void parse_simple_features(class Settings *settings_client, class Setting
     settings_client->download_steamhttp_requests = ini.GetBoolValue("main::connectivity", "download_steamhttp_requests", settings_client->download_steamhttp_requests);
     settings_server->download_steamhttp_requests = ini.GetBoolValue("main::connectivity", "download_steamhttp_requests", settings_server->download_steamhttp_requests);
 
+    settings_client->enable_spacewar_bridge = ini.GetBoolValue("main::connectivity", "enable_spacewar_bridge", settings_client->enable_spacewar_bridge);
+    settings_server->enable_spacewar_bridge = ini.GetBoolValue("main::connectivity", "enable_spacewar_bridge", settings_server->enable_spacewar_bridge);
+    settings_client->spacewar_bridge_port = (uint16_t)ini.GetLongValue("main::connectivity", "spacewar_bridge_port", settings_client->spacewar_bridge_port);
+    settings_server->spacewar_bridge_port = (uint16_t)ini.GetLongValue("main::connectivity", "spacewar_bridge_port", settings_server->spacewar_bridge_port);
+
 
     // [main::misc]
     settings_client->achievement_bypass = ini.GetBoolValue("main::misc", "achievements_bypass", settings_client->achievement_bypass);

@@ -16,6 +16,7 @@
    <http://www.gnu.org/licenses/>.  */
 
 #include "dll/steam_matchmaking.h"
+#include "dll/dll.h"
 
 #define SEND_LOBBY_RATE 5.0
 
@@ -732,6 +733,16 @@ bool Steam_Matchmaking::InviteUserToLobby( CSteamID steamIDLobby, CSteamID steam
     std::lock_guard<std::recursive_mutex> lock(global_mutex);
     Lobby *lobby = get_lobby(steamIDLobby);
     if (!lobby) return false;
+
+    // If the invitee is a Steam friend mirrored through the Spacewar bridge,
+    // relay the invite over real Steam instead of the LAN transport. The
+    // lobby SteamID is encoded into the connect-string for the receiver.
+    SpacewarClient* sw = get_steam_client()->spacewar_client;
+    if (sw && sw->is_mirror_friend(steamIDInvitee.ConvertToUint64())) {
+        std::string connect = std::string(SpacewarClient::kLobbyConnectPrefix)
+                              + std::to_string(steamIDLobby.ConvertToUint64());
+        return sw->invite_user(steamIDInvitee.ConvertToUint64(), connect);
+    }
 
     Common_Message msg;
     Friend_Messages *friend_messages = new Friend_Messages();
